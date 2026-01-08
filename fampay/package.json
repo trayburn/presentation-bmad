@@ -1,0 +1,38 @@
+{
+  "name": "fampay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FamPay - Privacy-first P2P payment platform for families",
+  "workspaces": [
+    "services/*",
+    "frontend/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "eslint . --ext .ts,.tsx,.vue",
+    "lint:fix": "eslint . --ext .ts,.tsx,.vue --fix",
+    "format": "prettier --write \"**/*.{ts,tsx,vue,json,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,vue,json,md}\"",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:services": "docker-compose up -d",
+    "dev:services:stop": "docker-compose down",
+    "clean": "npm run clean --workspaces --if-present && rimraf node_modules"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "eslint": "^8.55.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-vue": "^9.19.0",
+    "prettier": "^3.1.0",
+    "rimraf": "^5.0.5",
+    "typescript": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}

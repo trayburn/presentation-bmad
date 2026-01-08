@@ -1,0 +1,323 @@
+swagger: '2.0'
+info:
+  title: FamPay API Gateway
+  description: API Gateway for FamPay microservices
+  version: 1.0.0
+host: fampay-gateway-${GCP_REGION}.gateway.dev
+schemes:
+  - https
+produces:
+  - application/json
+securityDefinitions:
+  firebase:
+    authorizationUrl: ""
+    flow: implicit
+    type: oauth2
+    x-google-issuer: "https://securetoken.google.com/${GCP_PROJECT_ID}"
+    x-google-jwks_uri: "https://www.googleapis.com/service_accounts/v1/metadata/x509/securetoken@system.gserviceaccount.com"
+    x-google-audiences: "${GCP_PROJECT_ID}"
+
+paths:
+  # Family Service Routes
+  /api/v1/users:
+    post:
+      summary: Register a new user
+      operationId: createUser
+      x-google-backend:
+        address: https://family-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      responses:
+        201:
+          description: User created successfully
+        400:
+          description: Invalid request
+    get:
+      summary: Get user profile
+      operationId: getUser
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://family-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      responses:
+        200:
+          description: User profile
+        401:
+          description: Unauthorized
+
+  /api/v1/users/{userId}:
+    get:
+      summary: Get user by ID
+      operationId: getUserById
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://family-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: User found
+        404:
+          description: User not found
+
+  /api/v1/users/{userId}/preferences:
+    patch:
+      summary: Update user preferences
+      operationId: updateUserPreferences
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://family-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: Preferences updated
+
+  /api/v1/families:
+    post:
+      summary: Create a new family
+      operationId: createFamily
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://family-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      responses:
+        201:
+          description: Family created
+
+  /api/v1/families/{familyId}/invite:
+    post:
+      summary: Invite member to family
+      operationId: inviteFamilyMember
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://family-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: Invitation sent
+
+  /api/v1/families/{familyId}/members:
+    get:
+      summary: List family members
+      operationId: listFamilyMembers
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://family-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: List of family members
+
+  # Request Service Routes
+  /api/v1/requests:
+    post:
+      summary: Create money request
+      operationId: createRequest
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://request-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      responses:
+        201:
+          description: Request created
+    get:
+      summary: List user requests
+      operationId: listRequests
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://request-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      responses:
+        200:
+          description: List of requests
+
+  /api/v1/requests/{requestId}:
+    get:
+      summary: Get request details
+      operationId: getRequest
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://request-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: Request details
+    patch:
+      summary: Update request
+      operationId: updateRequest
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://request-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: Request updated
+
+  # Approval Service Routes
+  /api/v1/approvals/{requestId}/approve:
+    post:
+      summary: Approve request
+      operationId: approveRequest
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://approval-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: Request approved
+
+  /api/v1/approvals/{requestId}/decline:
+    post:
+      summary: Decline request
+      operationId: declineRequest
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://approval-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: Request declined
+
+  /api/v1/approvals/{requestId}/counter:
+    post:
+      summary: Counter-offer on request
+      operationId: counterRequest
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://approval-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: Counter-offer submitted
+
+  /api/v1/approvals/link/{token}:
+    get:
+      summary: Resolve magic link (no auth required for SMS/email flows)
+      operationId: resolveMagicLink
+      x-google-backend:
+        address: https://approval-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: token
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: Magic link resolved
+        404:
+          description: Invalid or expired link
+
+  # Payment Service Routes
+  /api/v1/payments/{paymentId}:
+    get:
+      summary: Get payment status
+      operationId: getPayment
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://payment-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          type: string
+      responses:
+        200:
+          description: Payment status
+
+  /api/v1/webhooks/stripe:
+    post:
+      summary: Stripe webhook handler
+      operationId: stripeWebhook
+      x-google-backend:
+        address: https://payment-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      responses:
+        200:
+          description: Webhook processed
+
+  # Notification Service Routes
+  /api/v1/notifications:
+    get:
+      summary: List user notifications
+      operationId: listNotifications
+      security:
+        - firebase: []
+      x-google-backend:
+        address: https://notification-service-${GCP_REGION}.run.app
+        path_translation: APPEND_PATH_TO_ADDRESS
+      responses:
+        200:
+          description: List of notifications
+
+x-google-management:
+  metrics:
+    - name: "fampay-api-requests"
+      displayName: "FamPay API Requests"
+      valueType: INT64
+      metricKind: DELTA
+  quota:
+    limits:
+      - name: "requests-per-minute"
+        metric: "fampay-api-requests"
+        unit: "1/min/{project}"
+        values:
+          STANDARD: 1000

@@ -1,0 +1,118 @@
+services:
+  # PostgreSQL databases (one per service as per architecture)
+  postgres-family:
+    image: postgres:16-alpine
+    container_name: fampay-postgres-family
+    environment:
+      POSTGRES_USER: fampay
+      POSTGRES_PASSWORD: fampay_dev
+      POSTGRES_DB: family_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-family-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fampay -d family_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-request:
+    image: postgres:16-alpine
+    container_name: fampay-postgres-request
+    environment:
+      POSTGRES_USER: fampay
+      POSTGRES_PASSWORD: fampay_dev
+      POSTGRES_DB: requests_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-request-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fampay -d requests_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-approval:
+    image: postgres:16-alpine
+    container_name: fampay-postgres-approval
+    environment:
+      POSTGRES_USER: fampay
+      POSTGRES_PASSWORD: fampay_dev
+      POSTGRES_DB: approvals_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres-approval-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fampay -d approvals_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-payment:
+    image: postgres:16-alpine
+    container_name: fampay-postgres-payment
+    environment:
+      POSTGRES_USER: fampay
+      POSTGRES_PASSWORD: fampay_dev
+      POSTGRES_DB: payments_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres-payment-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fampay -d payments_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-notification:
+    image: postgres:16-alpine
+    container_name: fampay-postgres-notification
+    environment:
+      POSTGRES_USER: fampay
+      POSTGRES_PASSWORD: fampay_dev
+      POSTGRES_DB: notifications_db
+    ports:
+      - "5436:5432"
+    volumes:
+      - postgres-notification-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fampay -d notifications_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for caching and session management
+  redis:
+    image: redis:7-alpine
+    container_name: fampay-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # GCP Pub/Sub Emulator for local event-driven development
+  pubsub-emulator:
+    image: gcr.io/google.com/cloudsdktool/google-cloud-cli:emulators
+    container_name: fampay-pubsub-emulator
+    command: gcloud beta emulators pubsub start --host-port=0.0.0.0:8085
+    ports:
+      - "8085:8085"
+    environment:
+      - PUBSUB_PROJECT_ID=fampay-local
+
+volumes:
+  postgres-family-data:
+  postgres-request-data:
+  postgres-approval-data:
+  postgres-payment-data:
+  postgres-notification-data:
+  redis-data:

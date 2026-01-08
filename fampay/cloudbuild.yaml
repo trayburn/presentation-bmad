@@ -1,0 +1,244 @@
+# Cloud Build configuration for FamPay monorepo
+# Triggered on push to main branch
+
+steps:
+  # Step 1: Install dependencies
+  - name: 'node:20-alpine'
+    id: 'install-deps'
+    entrypoint: 'npm'
+    args: ['ci']
+
+  # Step 2: Run linting
+  - name: 'node:20-alpine'
+    id: 'lint'
+    entrypoint: 'npm'
+    args: ['run', 'lint']
+    waitFor: ['install-deps']
+
+  # Step 3: Run type checking
+  - name: 'node:20-alpine'
+    id: 'typecheck'
+    entrypoint: 'npm'
+    args: ['run', 'typecheck']
+    waitFor: ['install-deps']
+
+  # Step 4: Run tests
+  - name: 'node:20-alpine'
+    id: 'test'
+    entrypoint: 'npm'
+    args: ['run', 'test']
+    waitFor: ['install-deps']
+
+  # Step 5: Build all packages
+  - name: 'node:20-alpine'
+    id: 'build'
+    entrypoint: 'npm'
+    args: ['run', 'build']
+    waitFor: ['lint', 'typecheck', 'test']
+
+  # Step 6: Build and push Family Service Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-family-service'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/family-service:${SHORT_SHA}'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/family-service:latest'
+      - '-f'
+      - 'services/family/Dockerfile'
+      - 'services/family'
+    waitFor: ['build']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-family-service'
+    args:
+      - 'push'
+      - '--all-tags'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/family-service'
+    waitFor: ['build-family-service']
+
+  # Step 7: Build and push Request Service Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-request-service'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/request-service:${SHORT_SHA}'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/request-service:latest'
+      - '-f'
+      - 'services/request/Dockerfile'
+      - 'services/request'
+    waitFor: ['build']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-request-service'
+    args:
+      - 'push'
+      - '--all-tags'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/request-service'
+    waitFor: ['build-request-service']
+
+  # Step 8: Build and push Approval Service Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-approval-service'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/approval-service:${SHORT_SHA}'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/approval-service:latest'
+      - '-f'
+      - 'services/approval/Dockerfile'
+      - 'services/approval'
+    waitFor: ['build']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-approval-service'
+    args:
+      - 'push'
+      - '--all-tags'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/approval-service'
+    waitFor: ['build-approval-service']
+
+  # Step 9: Build and push Payment Service Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-payment-service'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/payment-service:${SHORT_SHA}'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/payment-service:latest'
+      - '-f'
+      - 'services/payment/Dockerfile'
+      - 'services/payment'
+    waitFor: ['build']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-payment-service'
+    args:
+      - 'push'
+      - '--all-tags'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/payment-service'
+    waitFor: ['build-payment-service']
+
+  # Step 10: Build and push Notification Service Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-notification-service'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/notification-service:${SHORT_SHA}'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/notification-service:latest'
+      - '-f'
+      - 'services/notification/Dockerfile'
+      - 'services/notification'
+    waitFor: ['build']
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-notification-service'
+    args:
+      - 'push'
+      - '--all-tags'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/notification-service'
+    waitFor: ['build-notification-service']
+
+  # Step 11: Deploy services to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-family-service'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'family-service'
+      - '--image'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/family-service:${SHORT_SHA}'
+      - '--region'
+      - '${_REGION}'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+    waitFor: ['push-family-service']
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-request-service'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'request-service'
+      - '--image'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/request-service:${SHORT_SHA}'
+      - '--region'
+      - '${_REGION}'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+    waitFor: ['push-request-service']
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-approval-service'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'approval-service'
+      - '--image'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/approval-service:${SHORT_SHA}'
+      - '--region'
+      - '${_REGION}'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+    waitFor: ['push-approval-service']
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-payment-service'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'payment-service'
+      - '--image'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/payment-service:${SHORT_SHA}'
+      - '--region'
+      - '${_REGION}'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+    waitFor: ['push-payment-service']
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-notification-service'
+    entrypoint: 'gcloud'
+    args:
+      - 'run'
+      - 'deploy'
+      - 'notification-service'
+      - '--image'
+      - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/fampay/notification-service:${SHORT_SHA}'
+      - '--region'
+      - '${_REGION}'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+    waitFor: ['push-notification-service']
+
+substitutions:
+  _REGION: us-central1
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
+
+timeout: '1800s'
+
+# Trigger configuration (create via gcloud or Console)
+# gcloud builds triggers create github \
+#   --repo-name=fampay \
+#   --repo-owner=your-org \
+#   --branch-pattern=^main$ \
+#   --build-config=cloudbuild.yaml
